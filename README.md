@@ -42,8 +42,9 @@
 > **Essentials v3:** `LogToDeviceKeys` is no longer supported and is ignored. Essentials v3 removed the
 > `ILogStringsWithLevel` interface, so the room health message can't be written into other devices' logs
 > (for example DynFusion). If a config still has `LogToDeviceKeys`, the plugin logs one warning at startup.
-> The room health message is still written to this device's log and sent on the bridge. `logToDevices` still
-> chooses which devices count toward it.
+> The room health message (`Room OK` / `Error! <names> offline.`) is still written to this device's log and
+> raised as the device's `ErrorEvent`. It is not on the bridge: the bridge carries each monitored device's
+> online state, status and name. `logToDevices` still chooses which devices count toward the room health message.
 
 ``` json
 {
