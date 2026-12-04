@@ -4,19 +4,17 @@ using System.Linq;
 using Crestron.SimplSharp;
 using PepperDash.Core;
 using PepperDash.Essentials.Core;
-using PepperDash.Essentials.Core.Interfaces;
 using PepperDash.Essentials.Core.Bridges;
 using Newtonsoft.Json;
 using PepperDash.Essentials.Core.Config;
 using Crestron.SimplSharpPro.DeviceSupport;
 
-namespace epi.utilities.deviceMonitor
+namespace PepperDash.Essentials.Plugins
 {
 	public class DeviceMonitor : EssentialsBridgeableDevice
     {
         public event EventHandler<ErrorArgs> ErrorEvent;
         private readonly DeviceMonitorProperties _props;
-		public List<IKeyed> DevicesWithLogs;
 		public Dictionary<string, MonitoredSimplDevice> MonitoredSimplDevices = new Dictionary<string, MonitoredSimplDevice>();
 		public Dictionary<string, MonitoredEssentialsDevice> MonitoredEssentialsDevices = new Dictionary<string, MonitoredEssentialsDevice>();
 		public const long WriteTimeout = 60000;
@@ -29,7 +27,6 @@ namespace epi.utilities.deviceMonitor
             _props = JsonConvert.DeserializeObject<DeviceMonitorProperties>(dc.Properties.ToString());
             _overrideDigitalOutput = _props.OverrideDigitalOutputToVisibility;
             Debug.LogInformation(this, "Made it to Device Constructor");
-			DevicesWithLogs = new List<IKeyed>(); 
         }
 
         void StatusMonitor_StatusChange(object sender, EventArgs e)
@@ -37,7 +34,7 @@ namespace epi.utilities.deviceMonitor
             MakeDeviceErrorString();
         }
 
-		public override bool CustomActivate()
+		protected override bool CustomActivate()
         {
 			
             Debug.LogInformation(this, "Creating DeviceMonitor Links");
@@ -114,16 +111,13 @@ namespace epi.utilities.deviceMonitor
                 }
 			}
 
-		    if (_props.LogToDeviceKeys != null)
+		    // Essentials v3 removed ILogStringsWithLevel, so room-health messages can no longer be pushed into
+		    // other devices' logs. Say so once instead of silently ignoring an existing config.
+		    if (_props.LogToDeviceKeys != null && _props.LogToDeviceKeys.Count > 0)
 		    {
-		        foreach (var key in _props.LogToDeviceKeys)
-		        {
-		            Debug.LogInformation(this, "Looking For Device with Log: {0}", key);
-		            var device = DeviceManager.GetDeviceForKey(key);
-		            if (device == null) continue;
-		            Debug.LogInformation(this, "Found Device: {0}", key);
-		            DevicesWithLogs.Add(device);
-		        }
+		        Debug.LogWarning(this,
+		            "logToDeviceKeys ({0}) is ignored on Essentials v3: devices can no longer receive room-health log messages. Room health is still logged by this device; the bridge exposes per-device names and status, not the aggregate message.",
+		            string.Join(", ", _props.LogToDeviceKeys));
 		    }
 
 		    AddPostActivationAction(MakeDeviceErrorString);
@@ -146,7 +140,6 @@ namespace epi.utilities.deviceMonitor
 		{
 			var count = 0;
 			var deviceString = "Room OK";
-			var status = Debug.ErrorLogLevel.None;
 			foreach (var item in MonitoredSimplDevices.Values.Where(item => item.UseInRoomHealth && item.Status == DeviceStatus.Error))
 			{
                 deviceString = count == 0 ? item.Name : string.Format(", {0}", item.Name);
@@ -160,18 +153,9 @@ namespace epi.utilities.deviceMonitor
 		    var tempErrorMessage = "Room OK";
 			if (count > 0)
 			{
-				status = Debug.ErrorLogLevel.Error;
 				tempErrorMessage = string.Format("Error! {0} offline.", deviceString);
 			}			
 			Debug.LogInformation(this, tempErrorMessage);
-
-            if (DevicesWithLogs.Count > 0)
-			{
-				foreach (var logCapableDevice in DevicesWithLogs.OfType<ILogStringsWithLevel>())
-				{
-				    logCapableDevice.SendToLog(this, status, tempErrorMessage);
-				}
-			}
 
 			var handler = ErrorEvent;
 			if (handler != null)

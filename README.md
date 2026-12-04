@@ -13,10 +13,6 @@
     "type" : "devicemonitor",
     "properties" : 
     {
-        "LogToDeviceKeys": 
-        [
-            "DynFusion01"
-        ],
         "Devices" : 
         {
             "SimplWindowsDevice1": // Key can be any string
@@ -25,7 +21,7 @@
                 "warningTimeout" : 60, // Timeout until warning, Required for Simpl devices only
                 "errorTimeout" : 180, // Timeout until error, Required for simple devices only 
                 "logToProcessor": true, // Log warnings and errors to processor, not yet implemented 
-                "logToDevices": true, // Log errors to Essentials devices in the "LogToDeviceKeys" array
+                "logToDevices": true, // Include this device in the room health message ("Room OK" / "Error! <names> offline.")
                 "joinNumber": 1 // Bridge join number 
             },
 
@@ -40,6 +36,17 @@
         }
     }
 },
+```
+
+> [!NOTE]
+> **Essentials v3:** `LogToDeviceKeys` is no longer supported and is ignored. Essentials v3 removed the
+> `ILogStringsWithLevel` interface, so the room health message can't be written into other devices' logs
+> (for example DynFusion). If a config still has `LogToDeviceKeys`, the plugin logs one warning at startup.
+> The room health message (`Room OK` / `Error! <names> offline.`) is still written to this device's log and
+> raised as the device's `ErrorEvent`. It is not on the bridge: the bridge carries each monitored device's
+> online state, status and name. `logToDevices` still chooses which devices count toward the room health message.
+
+``` json
 {
     "key": "devmon-bridge",
     "type": "eiscApiAdvanced",
