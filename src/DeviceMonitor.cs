@@ -116,7 +116,7 @@ namespace PepperDash.Essentials.Plugins
 		    if (_props.LogToDeviceKeys != null && _props.LogToDeviceKeys.Count > 0)
 		    {
 		        Debug.LogWarning(this,
-		            "logToDeviceKeys ({0}) is ignored on Essentials v3: devices can no longer receive room-health log messages. Room health is still logged by this device and sent on the bridge.",
+		            "logToDeviceKeys ({0}) is ignored on Essentials v3: devices can no longer receive room-health log messages. Room health is still logged by this device; the bridge exposes per-device names and status, not the aggregate message.",
 		            string.Join(", ", _props.LogToDeviceKeys));
 		    }
 
