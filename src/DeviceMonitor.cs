@@ -15,7 +15,6 @@ namespace PepperDash.Essentials.Plugins
     {
         public event EventHandler<ErrorArgs> ErrorEvent;
         private readonly DeviceMonitorProperties _props;
-		public List<IKeyed> DevicesWithLogs;
 		public Dictionary<string, MonitoredSimplDevice> MonitoredSimplDevices = new Dictionary<string, MonitoredSimplDevice>();
 		public Dictionary<string, MonitoredEssentialsDevice> MonitoredEssentialsDevices = new Dictionary<string, MonitoredEssentialsDevice>();
 		public const long WriteTimeout = 60000;
@@ -28,7 +27,6 @@ namespace PepperDash.Essentials.Plugins
             _props = JsonConvert.DeserializeObject<DeviceMonitorProperties>(dc.Properties.ToString());
             _overrideDigitalOutput = _props.OverrideDigitalOutputToVisibility;
             Debug.LogInformation(this, "Made it to Device Constructor");
-			DevicesWithLogs = new List<IKeyed>(); 
         }
 
         void StatusMonitor_StatusChange(object sender, EventArgs e)
@@ -113,16 +111,13 @@ namespace PepperDash.Essentials.Plugins
                 }
 			}
 
-		    if (_props.LogToDeviceKeys != null)
+		    // Essentials v3 removed ILogStringsWithLevel, so room-health messages can no longer be pushed into
+		    // other devices' logs. Say so once instead of silently ignoring an existing config.
+		    if (_props.LogToDeviceKeys != null && _props.LogToDeviceKeys.Count > 0)
 		    {
-		        foreach (var key in _props.LogToDeviceKeys)
-		        {
-		            Debug.LogInformation(this, "Looking For Device with Log: {0}", key);
-		            var device = DeviceManager.GetDeviceForKey(key);
-		            if (device == null) continue;
-		            Debug.LogInformation(this, "Found Device: {0}", key);
-		            DevicesWithLogs.Add(device);
-		        }
+		        Debug.LogWarning(this,
+		            "logToDeviceKeys ({0}) is ignored on Essentials v3: devices can no longer receive room-health log messages. Room health is still logged by this device and sent on the bridge.",
+		            string.Join(", ", _props.LogToDeviceKeys));
 		    }
 
 		    AddPostActivationAction(MakeDeviceErrorString);
